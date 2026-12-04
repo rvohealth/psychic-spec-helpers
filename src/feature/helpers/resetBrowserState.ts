@@ -38,9 +38,23 @@ function waitsForInFlightRequests(page: Page): boolean {
 }
 
 /**
- * Per-spec browser cleanup for feature specs that share a single browser
- * across spec files. Call in `afterEach` so every spec starts from a clean
- * slate.
+ * Per-spec browser cleanup for feature specs that share the global `page`.
+ * Call in `afterEach` so every spec starts from a clean slate.
+ *
+ * A page opened once per spec file (in `beforeAll`) is shared by the specs
+ * of that file. Spec files share a page or browser only when it outlives a
+ * file, which in Vitest takes `isolate: false` on the `forks` or `threads`
+ * pool: under the default `isolate: true` every spec file runs in a new
+ * worker, and the `vmForks` and `vmThreads` pools give every spec file a
+ * fresh `globalThis`. Sharing across files carries over more than this reset
+ * clears; see the end of this comment.
+ *
+ * On Vitest 4, which is outside this package's `vitest` peer range
+ * (`^5.0.0`), `isolate: false` runs a setup file listed under a path other
+ * than its own, such as `./spec/features/setup/hooks.js` for a `.ts` file,
+ * only for a worker's first spec file, so the hooks it registers (this
+ * reset among them) do not run for the worker's later files (vitest#11073,
+ * fixed in Vitest 5.0.0). There, list the setup file by its real path.
  *
  * Five best-effort steps, in this order. Steps 1 and 2 run only when
  * Puppeteer drives the browser over WebDriver BiDi (Firefox, the default
@@ -84,8 +98,28 @@ function waitsForInFlightRequests(page: Page): boolean {
  *     in the browser. Aborting does not stop the server: a handler for an
  *     aborted request keeps running.
  *
+ * Only these are reset. Anything else set on the page or its browser context
+ * carries over to the next spec, for example:
+ *
+ * - On the page: the viewport, `evaluateOnNewDocument` scripts, listeners
+ *   added with `page.on(...)`, request interception, extra HTTP headers, the
+ *   user agent, `emulate*` settings, offline mode, the JavaScript and cache
+ *   toggles, functions added with `exposeFunction`, and default timeouts.
+ * - On the browser context: permission overrides, IndexedDB, Cache Storage,
+ *   service workers, and the `localStorage` / `sessionStorage` of any origin
+ *   the page is not on during the reset.
+ *
+ * Some of this is meant to carry over, such as a viewport set once when the
+ * page is opened. When spec files share a browser, give each file a new
+ * page, which has none of another file's page-level state, in a fresh
+ * browser context (`browser.createBrowserContext()`), which has none of its
+ * cookies, storage or permissions, and close that context in `afterAll`.
+ * `newPageInSharedBrowser` does this.
+ *
  * The shared browser is intentionally left open and reusable. Operates on
  * the global `page`; a no-op if there is no open page.
+ *
+ * @see newPageInSharedBrowser
  */
 export default async function resetBrowserState(): Promise<void> {
   const page = (globalThis as { page?: Page }).page

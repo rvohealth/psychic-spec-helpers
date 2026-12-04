@@ -44,6 +44,14 @@ const CACHED_SPEC_SERVER_KEY = Symbol.for('@rvoh/psychic-spec-helpers:cachedSpec
  *   `globalThis`, so the server boots once per spec file (on Vitest 4,
  *   unless a single worker runs every file).
  *
+ * On Vitest 4, which is outside this package's `vitest` peer range
+ * (`^5.0.0`), `isolate: false` runs a setup file listed under a path other
+ * than its own, such as `./spec/unit/setup/hooks.js` for a `.ts` file, only
+ * for a worker's first spec file, so the hooks it registers (a per-spec
+ * database truncate, for example) do not run for the worker's later files
+ * (vitest#11073, fixed in Vitest 5.0.0). There, list the setup file by its
+ * real path.
+ *
  * Calls that start before the first boot finishes each boot their own server.
  */
 // eslint-disable-next-line
