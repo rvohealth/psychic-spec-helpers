@@ -1,6 +1,7 @@
 import { Dream, DreamApp } from '@rvoh/dream'
 import { provideDreamViteMatchers, truncate } from '@rvoh/dream-spec-helpers'
 import { PsychicServer } from '@rvoh/psychic'
+import { Page } from 'puppeteer'
 import { providePuppeteerViteMatchers, resetBrowserState } from '../../../src/index.js'
 import initializePsychicApp from '../../../test-app/src/cli/helpers/initializePsychicApp.js'
 import getPage from '../helpers/getPage.js'
@@ -13,6 +14,8 @@ providePuppeteerViteMatchers()
 ;(global as any).context = describe
 
 let server: PsychicServer
+// this file's page: a fresh browser context in the process's shared browser
+let filePage: Page | undefined
 
 beforeAll(async () => {
   try {
@@ -25,11 +28,8 @@ beforeAll(async () => {
   server = new PsychicServer()
   await server.start(parseInt(process.env.DEV_SERVER_PORT || '7778'))
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
-  if (!(global as any).page) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
-    ;(global as any).page = await getPage()
-  }
+  filePage = await getPage()
+  ;(globalThis as { page?: Page }).page = filePage
 })
 
 beforeEach(async () => {
@@ -44,5 +44,9 @@ afterEach(async () => {
 })
 
 afterAll(async () => {
-  await server.stop()
+  try {
+    await filePage?.browserContext().close()
+  } finally {
+    await server.stop()
+  }
 })
