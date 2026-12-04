@@ -61,23 +61,20 @@ declare global {
 }
 
 declare module 'vitest' {
-  // vitest >= 3.2 matcher augmentation point (covers expect(), expect.soft, asymmetric
-  // matchers); augmenting Assertion/ExpectStatic no longer merges under vitest 4
+  // vitest's matcher augmentation point since 3.2 (covers expect(), expect.soft,
+  // .resolves/.rejects and asymmetric matchers). Declared without type parameters, so
+  // it merges with vitest 4's Matchers<T> and vitest 5's Matchers<R, T> alike; a
+  // parameter list that differs from vitest's own is TS2428. Every matcher below is
+  // async and returns its own Promise, so none of them needs vitest 5's R.
+  //
+  // @rvoh/dream-spec-helpers' matchers (toMatchDreamModel, toBeWithin and the rest)
+  // are deliberately NOT declared here: that package registers them and declares
+  // their types itself, as with `context` above.
   // eslint-disable-next-line
-  interface Matchers<T = any> extends PuppeteerAssertions {}
+  interface Matchers extends PuppeteerAssertions {}
 }
 
 interface PuppeteerAssertions {
-  // begin: dream matchers
-  // eslint-disable-next-line
-  toMatchDreamModel(expected: any): CustomMatcherResult
-  // eslint-disable-next-line
-  toMatchDreamModels(expected: any): CustomMatcherResult
-  toBeWithin(precision: number, expected: number): CustomMatcherResult
-  // eslint-disable-next-line
-  toEqualCalendarDate(expected: any): CustomMatcherResult
-
-  // begin: fspec matchers
   /**
    * Match a string or RegExp in rendered text and displayed input/textarea values,
    * optionally scoped by selector. Feature specs are user stories, so only text a
