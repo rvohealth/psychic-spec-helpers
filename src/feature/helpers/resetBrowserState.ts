@@ -46,8 +46,10 @@ function waitsForInFlightRequests(page: Page): boolean {
  * file, which in Vitest takes `isolate: false` on the `forks` or `threads`
  * pool: under the default `isolate: true` every spec file runs in a new
  * worker, and the `vmForks` and `vmThreads` pools give every spec file a
- * fresh `globalThis`. Sharing across files carries over more than this reset
- * clears; see the end of this comment.
+ * fresh `globalThis`. On the `threads` pool, a browser left open keeps
+ * running after Vitest exits; see `newPageInSharedBrowser`. Sharing across
+ * files carries over more than this reset clears; see the end of this
+ * comment.
  *
  * On Vitest 4, which is outside this package's `vitest` peer range
  * (`^5.0.0`), `isolate: false` runs a setup file listed under a path other

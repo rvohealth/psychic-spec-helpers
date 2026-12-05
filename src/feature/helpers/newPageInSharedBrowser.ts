@@ -22,7 +22,7 @@ import sharedBrowser from '../internal/sharedBrowsers.js'
  * ```
  *
  * How long the browser lasts depends on the Vitest `pool` and `isolate`
- * settings, which decide how long the process's `globalThis` lasts:
+ * settings, which decide how long the worker's `globalThis` lasts:
  *
  * - Default isolation (`isolate: true`): every spec file runs in a new
  *   worker (a process, or a thread under `threads`), so each file gets its
@@ -30,13 +30,26 @@ import sharedBrowser from '../internal/sharedBrowsers.js'
  * - `isolate: false` on the `forks` or `threads` pool: one browser serves
  *   every spec file the worker runs.
  * - The `vmForks` and `vmThreads` pools: each spec file gets a fresh
- *   `globalThis`, so each file launches its own browser, which stays open
- *   until the worker exits. There, close `page.browser()` in `afterAll` as
- *   well.
+ *   `globalThis`, so each file launches its own browser and no later file
+ *   reuses it. There, close `page.browser()` in `afterAll` as well.
  *
- * Otherwise never close `page.browser()`: the next spec file would have to
- * launch a new browser. A browser that has closed or crashed is replaced at
- * the next call, so one failing file does not fail every file after it.
+ * On the `forks` pool, Vitest's default, never close `page.browser()`: the
+ * next spec file would have to launch a new browser, and the browser closes
+ * when its worker exits. On the `threads` pool it does not: a browser left
+ * open keeps running after Vitest exits, one per worker with `isolate: false`
+ * and one per spec file otherwise. There, use the `forks` pool, or close the
+ * browser in `afterAll` as well, at the cost of a new browser for every spec
+ * file:
+ *
+ * ```ts
+ * afterAll(async () => {
+ *   await filePage?.browserContext().close()
+ *   await filePage?.browser().close()
+ * })
+ * ```
+ *
+ * A browser that has closed or crashed is replaced at the next call, so one
+ * failing file does not fail every file after it.
  *
  * `opts` are `launchBrowser`'s options, and take effect only when a call
  * launches the browser: the first call in the process for that `browser`
