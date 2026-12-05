@@ -20,7 +20,10 @@ export function sharedBrowsers(): SharedBrowsers {
 }
 
 export default async function sharedBrowser(opts?: LaunchOptions): Promise<Browser> {
-  // launchBrowser's default engine
+  // launchBrowser's default engine. The launch below is given this engine, so
+  // the browser cached under a key is always that engine, even for options
+  // with `browser: undefined`, which launchBrowser would otherwise hand to
+  // Puppeteer, whose default is Chrome.
   const engine = opts?.browser ?? 'firefox'
   const cache = sharedBrowsers()
   const cached = cache.get(engine)
@@ -37,7 +40,7 @@ export default async function sharedBrowser(opts?: LaunchOptions): Promise<Brows
     return await sharedBrowser(opts)
   }
 
-  const launch = launchBrowser(opts)
+  const launch = launchBrowser({ ...opts, browser: engine })
   cache.set(engine, launch)
 
   // Registered before any caller awaits the launch, so a failed launch is

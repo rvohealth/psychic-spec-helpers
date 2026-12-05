@@ -76,6 +76,18 @@ describe('newPageInSharedBrowser', () => {
     expect(second.browser()).toBe(first.browser())
   })
 
+  it('launches Firefox when `browser` is present but undefined, and shares it with Firefox calls', async () => {
+    // An app passing an engine read from an unset env var, e.g.
+    // `{ browser: process.env.SPEC_BROWSER as SupportedBrowser | undefined }`.
+    const unset = await newPageInSharedBrowser({ browser: undefined })
+    const firefox = await newPageInSharedBrowser({ browser: 'firefox' })
+
+    expect(launch).toHaveBeenCalledTimes(1)
+    expect(launch).toHaveBeenCalledWith(expect.objectContaining({ browser: 'firefox' }))
+    expect(await unset.browser().version()).toMatch(/firefox/i)
+    expect(firefox.browser()).toBe(unset.browser())
+  })
+
   it('opens each page in a new browser context, so no cookies or storage carry over', async () => {
     const first = await newPageInSharedBrowser()
     const second = await newPageInSharedBrowser()
