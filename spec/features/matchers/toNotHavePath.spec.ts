@@ -1,6 +1,9 @@
 import { Page, WaitForSelectorOptions } from 'puppeteer'
-import { expectTypeOf, type Assertion } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { CustomMatcherResult } from '../../../src/feature/helpers/providePuppeteerViteMatchers.js'
+
+// vitest's own type for expect(page): Assertion<Page> on vitest 4, Assertion<void, Page> on 5.
+type PageAssertion = ReturnType<typeof expect<Page>>
 
 // Navigates the page to path (relative to the app) after ms milliseconds.
 async function navigateAfter(path: string, ms: number) {
@@ -63,10 +66,10 @@ describe('toNotHavePath', () => {
   })
 
   it('declares the same arguments as toHavePath', () => {
-    expectTypeOf<Assertion<Page>['toNotHavePath']>().parameters.toEqualTypeOf<
+    expectTypeOf<PageAssertion['toNotHavePath']>().parameters.toEqualTypeOf<
       [unexpectedPath: string, opts?: WaitForSelectorOptions]
     >()
-    expectTypeOf<Assertion<Page>['toNotHavePath']>().returns.toEqualTypeOf<
+    expectTypeOf<PageAssertion['toNotHavePath']>().returns.toEqualTypeOf<
       Promise<CustomMatcherResult>
     >()
   })
