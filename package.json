@@ -47,7 +47,8 @@
     "@types/supertest": "*",
     "puppeteer": ">=24.15.0",
     "supertest": "*",
-    "typescript": "*"
+    "typescript": "*",
+    "vitest": "^5.0.0"
   },
   "devDependencies": {
     "@eslint/js": "=10.0.1",
@@ -62,6 +63,7 @@
     "@types/pg": "^8",
     "@types/supertest": "^6.0.3",
     "@typescript-eslint/parser": "^8.57.1",
+    "@vitest/eslint-plugin": "^1.6.28",
     "eslint": "^10.9.0",
     "globals": "^16.5.0",
     "koa-bodyparser": "^4.4.1",

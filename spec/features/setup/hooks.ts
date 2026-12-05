@@ -13,20 +13,35 @@ providePuppeteerViteMatchers()
 // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
 ;(global as any).context = describe
 
-let server: PsychicServer
+// The app and its server boot once per process and run until it exits. With
+// isolate: false every spec file runs in this one process, so a server started
+// and stopped per file would close the database connections and reopen the port
+// for each file, and every start adds SIGINT/SIGTERM listeners to the process.
+// This setup file is evaluated again for each spec file, so the boot is kept on
+// globalThis, not in a variable here.
+const SPEC_SERVER_KEY = Symbol.for('psychic-spec-helpers:featureSpecServer')
+
+function bootSpecServerOnce(): Promise<PsychicServer> {
+  const store = globalThis as unknown as Record<symbol, Promise<PsychicServer> | undefined>
+  return (store[SPEC_SERVER_KEY] ??= (async () => {
+    try {
+      await initializePsychicApp()
+    } catch (err) {
+      console.error(err)
+      throw err
+    }
+
+    const server = new PsychicServer()
+    await server.start(parseInt(process.env.DEV_SERVER_PORT || '7778'))
+    return server
+  })())
+}
+
 // this file's page: a fresh browser context in the process's shared browser
 let filePage: Page | undefined
 
 beforeAll(async () => {
-  try {
-    await initializePsychicApp()
-  } catch (err) {
-    console.error(err)
-    throw err
-  }
-
-  server = new PsychicServer()
-  await server.start(parseInt(process.env.DEV_SERVER_PORT || '7778'))
+  await bootSpecServerOnce()
 
   filePage = await getPage()
   ;(globalThis as { page?: Page }).page = filePage
@@ -44,9 +59,5 @@ afterEach(async () => {
 })
 
 afterAll(async () => {
-  try {
-    await filePage?.browserContext().close()
-  } finally {
-    await server.stop()
-  }
+  await filePage?.browserContext().close()
 })
