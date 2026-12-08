@@ -4,6 +4,8 @@
 // control: the selector it builds from the label's for attribute, with the
 // WaitForSelectorOptions passed to it.
 
+import sleep from '../../helpers/sleep.js'
+
 describe('checked matchers keep the results of their label lookup', () => {
   context('toCheck with { hidden: true }', () => {
     it('clicks a visibility-hidden label whose for names no element', async () => {
@@ -78,13 +80,23 @@ describe('checked matchers keep the results of their label lookup', () => {
   })
 
   it('keeps the control named by the first label it saw while waiting for that control', async () => {
-    await page.setContent(
-      `<div id="top"></div><label for="a">Accept</label><div id="root"></div><script>
-setTimeout(() => { document.getElementById('top').innerHTML = '<label for="b">Accept all</label><input type="checkbox" id="b">' }, 100)
-setTimeout(() => { document.getElementById('root').innerHTML = '<input type="checkbox" id="a" checked>' }, 400)
-</script>`
+    await page.setContent('<div id="top"></div><label for="a">Accept</label><div id="root"></div>')
+    // The matcher starts while "Accept" (for="a") is the only label holding the text, and waits for #a.
+    // Only then does an earlier label holding "Accept" appear, naming an unchecked control; the control
+    // the first label names arrives last. The spec inserts both itself, after the matcher has started:
+    // timers set by a script in the page start while setContent is still loading, so on a slow runner
+    // the earlier label could appear before the matcher's first lookup.
+    const assertion = expect(page).toHaveChecked('Accept', { timeout: 5000 })
+    assertion.catch(() => undefined)
+    await sleep(500)
+    await page.evaluate(
+      `document.getElementById('top').innerHTML = '<label for="b">Accept all</label><input type="checkbox" id="b">'`
     )
-    await expect(page).toHaveChecked('Accept', { timeout: 2000 })
+    await sleep(500)
+    await page.evaluate(
+      `document.getElementById('root').innerHTML = '<input type="checkbox" id="a" checked>'`
+    )
+    await assertion
   })
 
   it('applies { visible: true } and { hidden: true } to the control, as it always has', async () => {
